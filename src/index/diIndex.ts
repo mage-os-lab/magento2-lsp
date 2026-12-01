@@ -413,7 +413,7 @@ export class DiIndex {
     for (const refs of this.fqcnToRefs.values()) {
       for (const ref of refs) {
         if (ref.kind === 'preference-for' && ref.pairedFqcn) {
-          // Find the matching preference-type on the same line in the same file
+          // Find the preference-type of the same <preference> element
           const typeRef = this.findPairedTypeRef(ref);
           if (typeRef) {
             const key = `${ref.area}:${ref.fqcn}`;
