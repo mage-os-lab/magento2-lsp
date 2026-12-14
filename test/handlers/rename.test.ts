@@ -121,6 +121,23 @@ describe('rename', () => {
       expect(result!.placeholder).toBe('Test\\Foo\\Observer\\FooSaveObserver');
     });
 
+    it('returns the base FQCN as placeholder for a generated class in crontab.xml', () => {
+      const crontabXml = '/virtual/etc/crontab.xml';
+      const proxyFqcn = 'Test\\Foo\\Model\\Foo\\Proxy';
+      project.indexes.crontab.addFile(crontabXml, [{
+        kind: 'job-instance', value: proxyFqcn, fqcn: proxyFqcn, methodName: 'execute',
+        jobName: 'proxy_job', groupId: 'default', file: crontabXml,
+        line: 0, column: 10, endColumn: 10 + proxyFqcn.length, module: 'Test_Foo',
+      }]);
+      try {
+        const result = handlePrepareRename(makePrepareParams(crontabXml, 0, 12), getProject);
+        expect(result).not.toBeNull();
+        expect(result!.placeholder).toBe('Test\\Foo\\Model\\Foo');
+      } finally {
+        project.indexes.crontab.removeFile(crontabXml);
+      }
+    });
+
     it('returns null for event name (not renameable)', () => {
       const eventsXml = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/etc/events.xml');
       // Line 2 (0-based): <event name="test_foo_save_after">

@@ -287,7 +287,7 @@ function getXmlRenameContext(
   if (crontabRef?.kind === 'job-instance') {
     return {
       kind: 'fqcn',
-      currentValue: crontabRef.value,
+      currentValue: resolveSourceFqcn(crontabRef.value) ?? crontabRef.value,
       range: refToRange(crontabRef),
     };
   }
