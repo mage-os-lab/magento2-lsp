@@ -422,6 +422,21 @@ describe('rename', () => {
       expect(eventsEdits[0].newText).toBe('Test\\Foo\\Observer\\FooSaveObserverRenamed');
     });
 
+    it('renames job FQCN from crontab.xml', async () => {
+      const crontabXml = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/etc/crontab.xml');
+      // Line 3: <job name="test_foo_create" instance="Test\Foo\Model\FooService" method="createAndSave">
+      const result = await handleRename(
+        makeRenameParams(crontabXml, 3, 60, 'Test\\Foo\\Model\\FooServiceRenamed'),
+        getProject,
+      );
+      expect(result).not.toBeNull();
+
+      const crontabEdits = editsForFile(result!, crontabXml);
+      expect(crontabEdits).toHaveLength(1);
+      expect(crontabEdits[0].newText).toBe('Test\\Foo\\Model\\FooServiceRenamed');
+      expect(crontabEdits[0].range.start).toEqual({ line: 3, character: 46 });
+    });
+
     it('renames block name across module and theme layout files including before/after/as/move', async () => {
       const moduleLayout = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/view/frontend/layout/test_foo_index.xml');
       const themeLayout = path.join(FIXTURE_ROOT, 'app/design/frontend/Test/child/Test_Foo/layout/test_foo_index.xml');
