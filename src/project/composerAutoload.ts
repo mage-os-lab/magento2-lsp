@@ -82,14 +82,18 @@ function addPsr4Entries(map: Psr4Map, baseDir: string, autoload: unknown): void 
   for (const [prefix, dirs] of Object.entries(psr4 as Record<string, unknown>)) {
     const dirList = Array.isArray(dirs) ? dirs : [dirs];
     for (const dir of dirList) {
-      map.push({ prefix: normalizePrefix(prefix), path: realpath(path.join(baseDir, dir as string)) });
+      if (typeof dir !== 'string') continue;
+      map.push({ prefix: normalizePrefix(prefix), path: realpath(path.join(baseDir, dir)) });
     }
   }
 }
 
-/** Ensure the namespace prefix ends with a backslash (PSR-4 convention). */
+/**
+ * Ensure the namespace prefix ends with a backslash (PSR-4 convention).
+ * The empty prefix is Composer's fallback for every namespace and stays empty.
+ */
 function normalizePrefix(prefix: string): string {
-  if (!prefix.endsWith('\\')) {
+  if (prefix !== '' && !prefix.endsWith('\\')) {
     return prefix + '\\';
   }
   return prefix;

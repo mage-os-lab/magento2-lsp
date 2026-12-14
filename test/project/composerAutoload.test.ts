@@ -75,6 +75,29 @@ describe('buildPsr4Map', () => {
       }
     });
 
+    it('resolves classes through an empty fallback prefix', () => {
+      const root = makeRoot({
+        'composer.json': JSON.stringify({ autoload: { 'psr-4': { '': 'src/' } } }),
+        'src/Acme/Tool.php': '<?php',
+      });
+      try {
+        expect(resolveClassFile('Acme\\Tool', buildPsr4Map(root))).toBe(path.join(root, 'src/Acme/Tool.php'));
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('skips directory values that are not strings', () => {
+      const root = makeRoot({
+        'composer.json': JSON.stringify({ autoload: { 'psr-4': { 'Broken\\': null, 'Acme\\': 'src/' } } }),
+      });
+      try {
+        expect(buildPsr4Map(root).map((e) => e.prefix)).toEqual(['Acme\\']);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    });
+
     it('ignores a root composer.json that is not valid JSON', () => {
       const root = makeRoot({ 'composer.json': '{ not json' });
       try {
