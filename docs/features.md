@@ -109,6 +109,13 @@ Trigger characters: `"`, `'`, `\`, `/`, `:`
 - **Hover** on service method: shows REST route URL, HTTP method, and fully qualified method reference
 - **Hover** on `<resource ref="...">`: shows ACL resource with title, hierarchy path, and route context; special explanations for `self` (requires authenticated customer) and `anonymous` (no authentication required)
 
+## crontab.xml Navigation
+
+- **Go to Definition** from `instance` attribute on `<job>`: jump to the PHP class
+- **Go to Definition** from `method` attribute on `<job>`: jump to the method on the PHP class
+- **Find References** from a job `instance` or `method` in `crontab.xml`: shows all cron jobs using that class or that class and method
+- **Find References** from a PHP class declaration or method: includes the `crontab.xml` jobs that run it
+
 ## acl.xml Navigation
 
 - **Go to Definition** from `<resource ref="...">` in `webapi.xml`: jump to the `<resource>` declaration in acl.xml
