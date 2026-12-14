@@ -331,6 +331,51 @@ export interface WebapiReference {
   module: string;
 }
 
+// ---- crontab.xml types ----
+
+/**
+ * Identifies which attribute of a crontab.xml <job> a reference comes from.
+ *
+ *   <job name="sales_clean_quotes" instance="Magento\Sales\Cron\CleanExpiredQuotes" method="execute">
+ *     -> 'job-instance' (the PHP class) and 'job-method' (the method name)
+ */
+export type CrontabReferenceKind = 'job-instance' | 'job-method';
+
+/**
+ * A reference found in a crontab.xml file.
+ *
+ * crontab.xml schedules PHP methods as cron jobs, grouped by cron group:
+ *   <group id="default">
+ *     <job name="sales_clean_quotes" instance="Magento\Sales\Cron\CleanExpiredQuotes" method="execute">
+ *       <schedule>0 0 * * *</schedule>
+ *     </job>
+ *   </group>
+ */
+export interface CrontabReference {
+  /** Which <job> attribute this reference comes from. */
+  kind: CrontabReferenceKind;
+  /** job-instance: the FQCN. job-method: the method name. */
+  value: string;
+  /** The PHP class FQCN of the job. */
+  fqcn: string;
+  /** For job-method: the method name. */
+  methodName?: string;
+  /** The job's name attribute. */
+  jobName: string;
+  /** The id of the enclosing <group>. */
+  groupId: string;
+  /** Absolute filesystem path to the crontab.xml file. */
+  file: string;
+  /** 0-based line number. */
+  line: number;
+  /** 0-based column where the value starts. */
+  column: number;
+  /** 0-based column where the value ends. */
+  endColumn: number;
+  /** Magento module name in Vendor_Module format. */
+  module: string;
+}
+
 // ---- menu.xml types ----
 
 /**
