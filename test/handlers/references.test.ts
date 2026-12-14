@@ -136,4 +136,49 @@ describe('handleReferences', () => {
     const result = await handleReferences(makeParams(phpFile, 11, 20), getProject, noDocText);
     expect(result).toBeNull();
   });
+
+  // --- crontab.xml references ---
+
+  const crontabXml = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/etc/crontab.xml');
+  const fooServicePhp = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/Model/FooService.php');
+  const crontabJobLine = 3;
+  const crontabJobText = '        <job name="test_foo_create" instance="Test\\Foo\\Model\\FooService" method="createAndSave">';
+
+  function crontabLocations(result: { uri: string; range: { start: { line: number; character: number } } }[] | null) {
+    return (result ?? [])
+      .filter((l) => URI.parse(l.uri).fsPath === crontabXml)
+      .map((l) => l.range.start);
+  }
+
+  it('finds references from a crontab.xml job instance', async () => {
+    const col = crontabJobText.indexOf('FooService"');
+    const result = await handleReferences(makeParams(crontabXml, crontabJobLine, col), getProject, noDocText);
+    expect(crontabLocations(result)).toEqual([
+      { line: crontabJobLine, character: crontabJobText.indexOf('Test\\') },
+    ]);
+  });
+
+  it('finds references from a crontab.xml job method', async () => {
+    const col = crontabJobText.indexOf('createAndSave') + 2;
+    const result = await handleReferences(makeParams(crontabXml, crontabJobLine, col), getProject, noDocText);
+    expect(crontabLocations(result)).toEqual([
+      { line: crontabJobLine, character: crontabJobText.indexOf('createAndSave') },
+    ]);
+  });
+
+  it('includes crontab.xml jobs in references from the PHP class declaration', async () => {
+    // Line 4 (0-based): "class FooService" — class name at col 6
+    const result = await handleReferences(makeParams(fooServicePhp, 4, 8), getProject, noDocText);
+    expect(crontabLocations(result)).toEqual([
+      { line: crontabJobLine, character: crontabJobText.indexOf('Test\\') },
+    ]);
+  });
+
+  it('includes crontab.xml jobs in references from the PHP method', async () => {
+    // Line 11 (0-based): "    public function createAndSave(): void" — name at col 20
+    const result = await handleReferences(makeParams(fooServicePhp, 11, 22), getProject, noDocText);
+    expect(crontabLocations(result)).toEqual([
+      { line: crontabJobLine, character: crontabJobText.indexOf('createAndSave') },
+    ]);
+  });
 });

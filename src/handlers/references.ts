@@ -153,6 +153,14 @@ async function handleXmlReferences(
     }
   }
 
+  // --- Try crontab.xml ---
+  const crontabRef = project.indexes.crontab.getReferenceAtPosition(filePath, line, character);
+  if (crontabRef) {
+    return refsToLocations(crontabRef.kind === 'job-instance'
+      ? project.indexes.crontab.getRefsForFqcn(crontabRef.fqcn)
+      : project.indexes.crontab.getRefsForMethod(crontabRef.fqcn, crontabRef.value));
+  }
+
   // --- Try acl.xml ---
   const aclResource = project.indexes.acl.getResourceAtPosition(filePath, line, character);
   if (aclResource) {
@@ -264,7 +272,7 @@ async function handlePhpReferences(
     character >= classInfo.column &&
     character < classInfo.endColumn
   ) {
-    // Include di.xml, events.xml, layout XML, system.xml, webapi.xml, and plugin method refs,
+    // Include di.xml, events.xml, layout XML, system.xml, webapi.xml, crontab.xml, and plugin method refs,
     // plus inherited di.xml/webapi refs from ancestor classes/interfaces.
     const allRefs: { file: string; line: number; column: number; endColumn: number }[] = [
       ...project.indexes.di.getReferencesForFqcn(classInfo.fqcn),
@@ -272,6 +280,7 @@ async function handlePhpReferences(
       ...project.indexes.layout.getReferencesForFqcn(classInfo.fqcn),
       ...project.indexes.systemConfig.getRefsForFqcn(classInfo.fqcn),
       ...project.indexes.webapi.getRefsForFqcn(classInfo.fqcn).filter((r) => r.kind === 'service-class'),
+      ...project.indexes.crontab.getRefsForFqcn(classInfo.fqcn),
     ];
     for (const ancestor of project.indexes.pluginMethod.getAncestors(classInfo.fqcn)) {
       allRefs.push(...project.indexes.di.getReferencesForFqcn(ancestor));
@@ -360,7 +369,7 @@ async function handlePhpReferences(
         return locations.length > 0 ? locations : null;
       }
 
-      // Accumulate all method-level references (observers, webapi, plugins)
+      // Accumulate all method-level references (observers, webapi, cron jobs, plugins)
       // instead of returning early from each — a method can have multiple kinds.
       const locations: Location[] = [];
 
@@ -384,6 +393,10 @@ async function handlePhpReferences(
         const locs = refsToLocations(webapiMethodRefs);
         if (locs) locations.push(...locs);
       }
+
+      // --- Cron job method -> crontab.xml jobs ---
+      const crontabLocs = refsToLocations(project.indexes.crontab.getRefsForMethod(classInfo.fqcn, method.name));
+      if (crontabLocs) locations.push(...crontabLocs);
 
       // --- Plugins: di.xml declarations + plugin PHP methods ---
       const plugins = project.indexes.pluginMethod.getPluginsForMethod(
