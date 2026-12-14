@@ -14,7 +14,7 @@ impl Extension for Magento2LspExtension {
     ) -> Result<zed::Command> {
         let path = worktree
             .which("magento2-lsp")
-            .ok_or_else(|| "magento2-lsp not found in PATH. Either install it globally (npm install -g magento2-lsp) or set lsp.magento2-lsp.binary.path in your Zed settings.".to_string())?;
+            .ok_or_else(|| "magento2-lsp not found in PATH. Either install it globally (npm install -g @mage-os/magento2-lsp) or set lsp.magento2-lsp.binary.path in your Zed settings.".to_string())?;
 
         Ok(zed::Command {
             command: path,
