@@ -47,6 +47,7 @@ import {
   discoverMenuXmlFiles,
   discoverRoutesXmlFiles,
   discoverDbSchemaXmlFiles,
+  discoverCrontabXmlFiles,
   discoverUiComponentAclFiles,
   deriveDiXmlContext,
   deriveEventsXmlContext,
@@ -57,6 +58,7 @@ import {
   deriveMenuXmlContext,
   deriveRoutesXmlContext,
   deriveDbSchemaXmlContext,
+  deriveCrontabXmlContext,
   deriveUiComponentAclContext,
 } from './project/moduleResolver';
 import { parseDiXml, DiXmlParseContext } from './indexer/diXmlParser';
@@ -68,6 +70,7 @@ import { parseAclXml } from './indexer/aclXmlParser';
 import { parseMenuXml } from './indexer/menuXmlParser';
 import { parseRoutesXml } from './indexer/routesXmlParser';
 import { parseDbSchemaXml } from './indexer/dbSchemaXmlParser';
+import { parseCrontabXml } from './indexer/crontabXmlParser';
 import { parseUiComponentAcl } from './indexer/uiComponentAclParser';
 import { resolveFileToFqcn } from './indexer/phpClassLocator';
 import { deriveClassEntry } from './indexer/phpClassScanner';
@@ -544,6 +547,15 @@ function indexSingleXmlFile(filePath: string, content: string, project: ProjectC
       return;
     }
 
+    const crontabCtx = deriveCrontabXmlContext(filePath, project.modules);
+    if (crontabCtx) {
+      const result = parseCrontabXml(content, crontabCtx);
+      project.indexes.crontab.replaceFile(filePath, result.references);
+      project.cache.setEntry('crontabFiles', filePath, { mtimeMs, ...result });
+      project.cache.save();
+      return;
+    }
+
     const uiCtx = deriveUiComponentAclContext(filePath, project.modules);
     if (uiCtx) {
       const result = parseUiComponentAcl(content, uiCtx);
@@ -802,6 +814,22 @@ function setupFileWatchers(project: ProjectContext): void {
   }, (fp) => fp.endsWith('/db_schema.xml'), debouncedCacheSave);
   allPatterns.push(...dbSchemaH.patterns);
   unified.addHandler(dbSchemaH.handler);
+
+  // --- crontab.xml handler ---
+  const crontabH = buildTypedHandler(project, {
+    section: 'crontabFiles',
+    buildWatchTargets: () => buildModuleWatchTargets(
+      project.modules, discoverCrontabXmlFiles,
+      (f, mod) => ({ file: f.file as string, module: mod.name }),
+      (mod) => [path.join(mod.path, 'etc', 'crontab.xml')],
+    ),
+    deriveContext: (file) => deriveCrontabXmlContext(file, project.modules),
+    parse: parseCrontabXml,
+    replaceInIndex: (file, r) => project.indexes.crontab.replaceFile(file, r.references),
+    removeFromIndex: (file) => project.indexes.crontab.removeFile(file),
+  }, (fp) => fp.endsWith('/crontab.xml'), debouncedCacheSave);
+  allPatterns.push(...crontabH.patterns);
+  unified.addHandler(crontabH.handler);
 
   // --- system.xml handler (must come after named XML types to avoid matching e.g. menu.xml) ---
   const systemH = buildTypedHandler(project, {

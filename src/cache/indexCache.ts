@@ -15,10 +15,10 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { DiReference, VirtualTypeDecl, EventReference, ObserverReference, LayoutReference, SystemConfigReference, WebapiReference, AclResource, MenuReference, UiComponentAclReference, RoutesReference, DbSchemaReference } from '../indexer/types';
+import { DiReference, VirtualTypeDecl, EventReference, ObserverReference, LayoutReference, SystemConfigReference, WebapiReference, AclResource, MenuReference, UiComponentAclReference, RoutesReference, DbSchemaReference, CrontabReference } from '../indexer/types';
 
 /** Bump this when entry formats change to invalidate old caches. */
-const CACHE_VERSION = 12;
+const CACHE_VERSION = 13;
 const CACHE_FILENAME = '.magento2-lsp-cache.json';
 
 /** Cached parse results for a single di.xml file. */
@@ -77,6 +77,12 @@ export interface DbSchemaCacheEntry {
   references: DbSchemaReference[];
 }
 
+/** Cached parse results for a single crontab.xml file. */
+export interface CrontabCacheEntry {
+  mtimeMs: number;
+  references: CrontabReference[];
+}
+
 /** Cached parse results for a single UI component XML file (aclResource only). */
 export interface UiComponentAclCacheEntry {
   mtimeMs: number;
@@ -96,6 +102,7 @@ export interface CacheFile {
   uiComponentAclFiles: Record<string, UiComponentAclCacheEntry>;
   routesFiles: Record<string, RoutesCacheEntry>;
   dbSchemaFiles: Record<string, DbSchemaCacheEntry>;
+  crontabFiles: Record<string, CrontabCacheEntry>;
 }
 
 /** Keys of CacheFile that hold per-file data sections (everything except 'version'). */
@@ -104,7 +111,7 @@ export type CacheSectionKey = Exclude<keyof CacheFile, 'version'>;
 const SECTION_KEYS: CacheSectionKey[] = [
   'diFiles', 'eventsFiles', 'layoutFiles', 'systemConfigFiles',
   'webapiFiles', 'aclFiles', 'menuFiles', 'uiComponentAclFiles',
-  'routesFiles', 'dbSchemaFiles',
+  'routesFiles', 'dbSchemaFiles', 'crontabFiles',
 ];
 
 function createEmptyData(): CacheFile {
@@ -112,7 +119,7 @@ function createEmptyData(): CacheFile {
     version: CACHE_VERSION,
     diFiles: {}, eventsFiles: {}, layoutFiles: {}, systemConfigFiles: {},
     webapiFiles: {}, aclFiles: {}, menuFiles: {}, uiComponentAclFiles: {},
-    routesFiles: {}, dbSchemaFiles: {},
+    routesFiles: {}, dbSchemaFiles: {}, crontabFiles: {},
   };
 }
 
