@@ -41,6 +41,14 @@ describe('ProjectManager', () => {
     expect(project!.indexes.di.getFileCount()).toBeGreaterThanOrEqual(3);
   });
 
+  it('indexes crontab.xml files from the fixture', async () => {
+    const pm = new ProjectManager();
+    const project = await pm.ensureProject(FIXTURE_ROOT);
+    expect(project!.indexes.crontab.getFileCount()).toBe(1);
+    expect(project!.indexes.crontab.getRefsForMethod('Test\\Foo\\Model\\FooService', 'createAndSave'))
+      .toHaveLength(1);
+  });
+
   it('resolves references for classes in fixture di.xml files', async () => {
     const pm = new ProjectManager();
     const project = await pm.ensureProject(FIXTURE_ROOT);

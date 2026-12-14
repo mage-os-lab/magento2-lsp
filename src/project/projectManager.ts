@@ -21,6 +21,7 @@ import {
   discoverUiComponentAclFiles,
   discoverRoutesXmlFiles,
   discoverDbSchemaXmlFiles,
+  discoverCrontabXmlFiles,
 } from './moduleResolver';
 import { buildPsr4Map } from './composerAutoload';
 import { ThemeResolver } from './themeResolver';
@@ -41,6 +42,7 @@ import { MenuIndex } from '../index/menuIndex';
 import { UiComponentAclIndex } from '../index/uiComponentAclIndex';
 import { RoutesIndex } from '../index/routesIndex';
 import { DbSchemaIndex } from '../index/dbSchemaIndex';
+import { CrontabIndex } from '../index/crontabIndex';
 import { parseCompatModuleRegistrations } from '../indexer/compatModuleParser';
 import { parseSystemXml } from '../indexer/systemXmlParser';
 import { parseWebapiXml } from '../indexer/webapiXmlParser';
@@ -49,6 +51,7 @@ import { parseMenuXml } from '../indexer/menuXmlParser';
 import { parseUiComponentAcl } from '../indexer/uiComponentAclParser';
 import { parseRoutesXml } from '../indexer/routesXmlParser';
 import { parseDbSchemaXml } from '../indexer/dbSchemaXmlParser';
+import { parseCrontabXml } from '../indexer/crontabXmlParser';
 import { ModuleInfo, Psr4Map } from '../indexer/types';
 import { fileExists } from '../utils/fsHelpers';
 import { clearHyvaModulePathsCache } from '../validation/phtmlValidator';
@@ -80,6 +83,7 @@ export interface ProjectIndexes {
   uiComponentAcl: UiComponentAclIndex;
   routes: RoutesIndex;
   dbSchema: DbSchemaIndex;
+  crontab: CrontabIndex;
 }
 
 /** All the state associated with a single Magento project. */
@@ -395,6 +399,17 @@ export class ProjectManager {
     await indexXmlFiles(dbSchemaFiles, cache, 'dbSchemaFiles', parseDbSchemaXml,
       (file, r) => dbSchemaIndex.addFile(file, r.references));
 
+    // --- Index crontab.xml files ---
+    const crontabIndex = new CrontabIndex();
+    const crontabFiles: { file: string; context: { file: string; module: string } }[] = [];
+    for (const mod of modules) {
+      for (const f of discoverCrontabXmlFiles(mod.path)) {
+        crontabFiles.push({ file: f.file, context: { file: f.file, module: mod.name } });
+      }
+    }
+    await indexXmlFiles(crontabFiles, cache, 'crontabFiles', parseCrontabXml,
+      (file, r) => crontabIndex.addFile(file, r.references));
+
     // --- Discover themes and index layout XML files ---
     const themeResolver = new ThemeResolver();
     themeResolver.discover(root);
@@ -457,7 +472,7 @@ export class ProjectManager {
 
     const totalFiles = diXmlFiles.length + eventsFiles.length + systemFiles.length
       + webapiFiles.length + aclFiles.length + menuFiles.length
-      + uiFiles.length + routesFiles.length + dbSchemaFiles.length
+      + uiFiles.length + routesFiles.length + dbSchemaFiles.length + crontabFiles.length
       + layoutFiles.length;
     process.stderr.write(
       `[magento2-lsp] Indexed ${modules.length} modules, ${totalFiles} XML files in ${Date.now() - t0}ms\n`,
@@ -490,6 +505,7 @@ export class ProjectManager {
         uiComponentAcl: uiComponentAclIndex,
         routes: routesIndex,
         dbSchema: dbSchemaIndex,
+        crontab: crontabIndex,
       },
       themeResolver,
       cache,

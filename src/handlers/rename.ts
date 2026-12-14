@@ -5,7 +5,7 @@
  * and PHP files project-wide:
  *
  *   1. FQCN (class/interface) — renames across di.xml, events.xml, layout XML,
- *      system.xml (model classes), and webapi.xml (service classes).
+ *      system.xml (model classes), webapi.xml (service classes), and crontab.xml (job classes).
  *
  *   2. Template identifier — renames the Module_Name::path/to/file.phtml string
  *      across all layout XML files that reference it.
@@ -280,6 +280,16 @@ function getXmlRenameContext(
       };
     }
     return null;
+  }
+
+  // --- crontab.xml: job class (FQCN) ---
+  const crontabRef = project.indexes.crontab.getReferenceAtPosition(filePath, line, character);
+  if (crontabRef?.kind === 'job-instance') {
+    return {
+      kind: 'fqcn',
+      currentValue: resolveSourceFqcn(crontabRef.value) ?? crontabRef.value,
+      range: refToRange(crontabRef),
+    };
   }
 
   // --- webapi.xml: service class (FQCN), resource ref (ACL) ---
@@ -563,7 +573,7 @@ function collectFqcnEdits(
 }
 
 /**
- * Query all five FQCN-bearing indexes for references to a single FQCN.
+ * Query all six FQCN-bearing indexes for references to a single FQCN.
  * This is the shared query logic used for both exact and generated-suffix lookups.
  */
 function queryAllFqcnIndexes(fqcn: string, project: ProjectContext): RefPosition[] {
@@ -573,6 +583,7 @@ function queryAllFqcnIndexes(fqcn: string, project: ProjectContext): RefPosition
     ...project.indexes.layout.getReferencesForFqcn(fqcn),
     ...project.indexes.systemConfig.getRefsForFqcn(fqcn),
     ...project.indexes.webapi.getRefsForFqcn(fqcn).filter((r) => r.kind === 'service-class'),
+    ...project.indexes.crontab.getRefsForFqcn(fqcn),
   ];
 }
 

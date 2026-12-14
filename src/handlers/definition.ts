@@ -256,6 +256,25 @@ export function handleDefinition(
     return null;
   }
 
+  // --- Try crontab.xml ---
+  const crontabRef = project.indexes.crontab.getReferenceAtPosition(
+    filePath,
+    params.position.line,
+    params.position.character,
+  );
+  if (crontabRef) {
+    const loc = crontabRef.kind === 'job-instance'
+      ? locatePhpClass(crontabRef.fqcn, project.psr4Map)
+      : locatePhpMethod(crontabRef.fqcn, crontabRef.value, project.psr4Map);
+    if (loc) {
+      return Location.create(
+        URI.file(loc.file).toString(),
+        Range.create(loc.line, loc.column, loc.line, loc.column),
+      );
+    }
+    return null;
+  }
+
   // --- Try acl.xml ---
   const aclResource = project.indexes.acl.getResourceAtPosition(
     filePath,

@@ -6,6 +6,8 @@ import {
   deriveDiXmlContext,
   deriveEventsXmlContext,
   deriveSystemXmlContext,
+  deriveCrontabXmlContext,
+  discoverCrontabXmlFiles,
 } from '../../src/project/moduleResolver';
 import type { ModuleInfo } from '../../src/indexer/types';
 
@@ -111,6 +113,34 @@ describe('deriveEventsXmlContext', () => {
   it('returns undefined for non-events.xml files', () => {
     expect(deriveEventsXmlContext('/project/app/code/Custom/Bar/etc/di.xml', TEST_MODULES))
       .toBeUndefined();
+  });
+});
+
+describe('deriveCrontabXmlContext', () => {
+  it('returns context for module etc/crontab.xml', () => {
+    const ctx = deriveCrontabXmlContext(
+      '/project/app/code/Custom/Bar/etc/crontab.xml', TEST_MODULES,
+    );
+    expect(ctx).toEqual({ file: '/project/app/code/Custom/Bar/etc/crontab.xml', module: 'Custom_Bar' });
+  });
+
+  it('returns undefined for crontab.xml under an area directory', () => {
+    expect(deriveCrontabXmlContext('/project/app/code/Custom/Bar/etc/adminhtml/crontab.xml', TEST_MODULES))
+      .toBeUndefined();
+  });
+
+  it('returns undefined for non-crontab.xml files', () => {
+    expect(deriveCrontabXmlContext('/project/app/code/Custom/Bar/etc/di.xml', TEST_MODULES))
+      .toBeUndefined();
+  });
+});
+
+describe('discoverCrontabXmlFiles', () => {
+  it('finds etc/crontab.xml of a module', () => {
+    const modulePath = path.join(FIXTURE_ROOT, 'vendor', 'test', 'module-foo');
+    expect(discoverCrontabXmlFiles(modulePath)).toEqual([
+      { file: path.join(modulePath, 'etc', 'crontab.xml') },
+    ]);
   });
 });
 

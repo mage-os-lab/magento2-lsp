@@ -26,6 +26,7 @@ import { MenuXmlParseContext } from '../indexer/menuXmlParser';
 import { RoutesXmlParseContext } from '../indexer/routesXmlParser';
 import { UiComponentAclParseContext } from '../indexer/uiComponentAclParser';
 import { DbSchemaXmlParseContext } from '../indexer/dbSchemaXmlParser';
+import { CrontabXmlParseContext } from '../indexer/crontabXmlParser';
 import { realpath } from '../utils/realpath';
 import { fileExists, isDirectory } from '../utils/fsHelpers';
 import { readComposerPackages } from '../utils/composerPackages';
@@ -446,6 +447,37 @@ export function deriveDbSchemaXmlContext(
     if (!filePath.startsWith(mod.path)) continue;
     const relPath = path.relative(mod.path, filePath);
     if (relPath === path.join('etc', 'db_schema.xml')) {
+      return { file: filePath, module: mod.name };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Discover the crontab.xml file for a module.
+ * crontab.xml is always global scope — it lives at etc/crontab.xml only (no area variants).
+ */
+export function discoverCrontabXmlFiles(
+  modulePath: string,
+): { file: string }[] {
+  const file = path.join(modulePath, 'etc', 'crontab.xml');
+  return fileExists(file) ? [{ file }] : [];
+}
+
+/**
+ * Derive the crontab.xml parse context for a file.
+ * Returns undefined if the file is not a crontab.xml within a known module.
+ */
+export function deriveCrontabXmlContext(
+  filePath: string,
+  modules: ModuleInfo[],
+): CrontabXmlParseContext | undefined {
+  if (!filePath.endsWith('/crontab.xml')) return undefined;
+
+  for (const mod of modules) {
+    if (!filePath.startsWith(mod.path)) continue;
+    const relPath = path.relative(mod.path, filePath);
+    if (relPath === path.join('etc', 'crontab.xml')) {
       return { file: filePath, module: mod.name };
     }
   }
