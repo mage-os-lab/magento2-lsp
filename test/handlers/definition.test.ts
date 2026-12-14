@@ -209,4 +209,28 @@ describe('handleDefinition', () => {
     const result = handleDefinition(makeParams(diXml, 0, 5), getProject, noDocText);
     expect(result).toBeNull();
   });
+
+  // --- crontab.xml definition tests ---
+
+  const crontabXml = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/etc/crontab.xml');
+  const crontabJobLine = 3;
+  const crontabJobText = '        <job name="test_foo_create" instance="Test\\Foo\\Model\\FooService" method="createAndSave">';
+
+  it('navigates from crontab.xml job instance to the PHP class', () => {
+    const col = crontabJobText.indexOf('FooService"');
+    const result = handleDefinition(makeParams(crontabXml, crontabJobLine, col), getProject, noDocText);
+    expect(result).not.toBeNull();
+    const loc = result as { uri: string; range: { start: { line: number } } };
+    expect(URI.parse(loc.uri).fsPath).toBe(path.join(FIXTURE_ROOT, 'vendor/test/module-foo/Model/FooService.php'));
+    expect(loc.range.start.line).toBe(4);
+  });
+
+  it('navigates from crontab.xml job method to the PHP method', () => {
+    const col = crontabJobText.indexOf('createAndSave') + 2;
+    const result = handleDefinition(makeParams(crontabXml, crontabJobLine, col), getProject, noDocText);
+    expect(result).not.toBeNull();
+    const loc = result as { uri: string; range: { start: { line: number } } };
+    expect(URI.parse(loc.uri).fsPath).toBe(path.join(FIXTURE_ROOT, 'vendor/test/module-foo/Model/FooService.php'));
+    expect(loc.range.start.line).toBe(11);
+  });
 });
