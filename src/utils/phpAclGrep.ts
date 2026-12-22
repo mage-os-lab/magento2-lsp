@@ -15,6 +15,7 @@
 import { execFile } from 'child_process';
 import { CancellationToken } from 'vscode-languageserver';
 import { Psr4Map } from '../indexer/types';
+import { GREP_TIMEOUT_MS, psr4SearchDirs } from './psr4SearchDirs';
 
 /**
  * Create a regex matching PHP ACL resource patterns.
@@ -51,22 +52,17 @@ export async function grepAclResourceInPhp(
   psr4Map: Psr4Map,
   token?: CancellationToken,
 ): Promise<PhpAclRef[]> {
-  // Build search directories from PSR-4 map
-  const searchDirs = new Set<string>();
-  for (const entry of psr4Map) {
-    searchDirs.add(entry.path);
-  }
-
+  const searchDirs = psr4SearchDirs(psr4Map);
   const results: PhpAclRef[] = [];
   if (token?.isCancellationRequested) return results;
 
-  const promises = [...searchDirs].map((dir) =>
+  const promises = searchDirs.map((dir) =>
     new Promise<void>((resolve) => {
       if (token?.isCancellationRequested) { resolve(); return; }
       execFile(
         'grep',
         ['-rn', '--include=*.php', '-F', '-e', resourceId, '--', dir],
-        { encoding: 'utf-8', timeout: 5000, maxBuffer: 1024 * 1024 },
+        { encoding: 'utf-8', timeout: GREP_TIMEOUT_MS, maxBuffer: 1024 * 1024 },
         (err, stdout) => {
           if (stdout) {
             for (const line of stdout.split('\n')) {
