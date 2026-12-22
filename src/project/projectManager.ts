@@ -241,7 +241,7 @@ export class ProjectManager {
   /**
    * Full project initialization:
    *   1. Parse config.php for active modules and their load order
-   *   2. Build PSR-4 map from composer's installed.json + app/code
+   *   2. Build PSR-4 map from composer's installed.json + root composer.json + app/code
    *   3. Load the disk cache (if available)
    *   4. Discover and index all XML file types (using cache where possible)
    *   5. Save the updated cache
