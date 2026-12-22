@@ -12,6 +12,7 @@
 import { execFile } from 'child_process';
 import { CancellationToken } from 'vscode-languageserver';
 import { Psr4Map } from '../indexer/types';
+import { GREP_TIMEOUT_MS, psr4SearchDirs } from './psr4SearchDirs';
 
 /**
  * Create a regex matching scopeConfig->getValue('config/path') and isSetFlag('config/path').
@@ -41,22 +42,17 @@ export async function grepConfigPathInPhp(
   psr4Map: Psr4Map,
   token?: CancellationToken,
 ): Promise<PhpConfigPathRef[]> {
-  // Build search directories from PSR-4 map
-  const searchDirs = new Set<string>();
-  for (const entry of psr4Map) {
-    searchDirs.add(entry.path);
-  }
-
+  const searchDirs = psr4SearchDirs(psr4Map);
   const results: PhpConfigPathRef[] = [];
   if (token?.isCancellationRequested) return results;
 
-  const promises = [...searchDirs].map((dir) =>
+  const promises = searchDirs.map((dir) =>
     new Promise<void>((resolve) => {
       if (token?.isCancellationRequested) { resolve(); return; }
       execFile(
         'grep',
         ['-rn', '--include=*.php', '-F', '-e', configPath, '--', dir],
-        { encoding: 'utf-8', timeout: 5000, maxBuffer: 1024 * 1024 },
+        { encoding: 'utf-8', timeout: GREP_TIMEOUT_MS, maxBuffer: 1024 * 1024 },
         (err, stdout) => {
           if (stdout) {
             for (const line of stdout.split('\n')) {
@@ -102,11 +98,7 @@ export async function grepConfigPathsInPhp(
   concurrency: number = 4,
   token?: CancellationToken,
 ): Promise<Map<string, PhpConfigPathRef[]>> {
-  const searchDirs = new Set<string>();
-  for (const entry of psr4Map) {
-    searchDirs.add(entry.path);
-  }
-  const dirs = [...searchDirs];
+  const dirs = psr4SearchDirs(psr4Map);
 
   const results = new Map<string, PhpConfigPathRef[]>();
   for (const p of configPaths) results.set(p, []);
@@ -129,7 +121,7 @@ export async function grepConfigPathsInPhp(
         execFile(
           'grep',
           [...args, dir],
-          { encoding: 'utf-8', timeout: 10000, maxBuffer: 2 * 1024 * 1024 },
+          { encoding: 'utf-8', timeout: GREP_TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024 },
           (err, stdout) => {
             if (stdout) {
               for (const line of stdout.split('\n')) {
