@@ -87,6 +87,22 @@ describe('buildPsr4Map', () => {
       }
     });
 
+    it('does not create classes through an empty fallback prefix', () => {
+      const root = makeRoot({
+        'vendor/composer/installed.json': JSON.stringify({ packages: [{
+          name: 'x/y', type: 'library', 'install-path': '../x/y', autoload: { 'psr-4': { '': 'src/' } },
+        }] }),
+        'vendor/x/y/src/Acme/Tool.php': '<?php',
+      });
+      try {
+        const map = buildPsr4Map(root);
+        expect(resolveClassFile('Acme\\Tool', map)).toBe(path.join(root, 'vendor/x/y/src/Acme/Tool.php'));
+        expect(resolveExpectedClassPath('Hyva\\Themee\\Foo', map)).toBeUndefined();
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    });
+
     it('skips directory values that are not strings', () => {
       const root = makeRoot({
         'composer.json': JSON.stringify({ autoload: { 'psr-4': { 'Broken\\': null, 'Acme\\': 'src/' } } }),

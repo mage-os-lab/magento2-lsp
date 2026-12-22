@@ -123,12 +123,15 @@ export function resolveClassFile(
  * Resolve a FQCN to its expected filesystem path using PSR-4 mappings,
  * without checking whether the file actually exists on disk.
  * Used by code actions to determine where a new class file should be created.
+ * The empty prefix is skipped: it matches every class, so a mistyped namespace would
+ * otherwise be created in whichever package declares that fallback.
  */
 export function resolveExpectedClassPath(
   fqcn: string,
   psr4Map: Psr4Map,
 ): string | undefined {
   for (const entry of psr4Map) {
+    if (entry.prefix === '') continue;
     if (fqcn.startsWith(entry.prefix) || (fqcn + '\\').startsWith(entry.prefix)) {
       const relativePart = fqcn.slice(entry.prefix.length);
       const relPath = relativePart.replace(/\\/g, path.sep) + '.php';
