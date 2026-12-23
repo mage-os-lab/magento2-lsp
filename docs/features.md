@@ -109,6 +109,13 @@ Trigger characters: `"`, `'`, `\`, `/`, `:`
 - **Hover** on service method: shows REST route URL, HTTP method, and fully qualified method reference
 - **Hover** on `<resource ref="...">`: shows ACL resource with title, hierarchy path, and route context; special explanations for `self` (requires authenticated customer) and `anonymous` (no authentication required)
 
+## crontab.xml Navigation
+
+- **Go to Definition** from `instance` attribute on `<job>`: jump to the PHP class
+- **Go to Definition** from `method` attribute on `<job>`: jump to the method on the PHP class
+- **Find References** from a job `instance` or `method` in `crontab.xml`: shows all cron jobs using that class or that class and method
+- **Find References** from a PHP class declaration or method: includes the `crontab.xml` jobs that run it
+
 ## acl.xml Navigation
 
 - **Go to Definition** from `<resource ref="...">` in `webapi.xml`: jump to the `<resource>` declaration in acl.xml
@@ -255,7 +262,7 @@ Supports [automatic template overrides](https://docs.hyva.io/hyva-themes/compati
 
 Rename updates references inside XML config files and string literals in PHP (e.g., `scopeConfig->getValue()` paths, `ADMIN_RESOURCE` constants). It does **not** rename physical files on disk or PHP class/interface names inside `.php` files — use a PHP LSP server like Intelephense or Phpactor for that.
 
-- **Rename FQCN** from any XML file or PHP class declaration: renames the class reference across all `di.xml` (preferences, types, plugins, arguments, virtual types), `events.xml` (observer instances), layout XML (block classes, object arguments), `system.xml` (source/backend/frontend models), and `webapi.xml` (service classes). All 14 Magento auto-generated class variants (`Factory`, `\Proxy`, `\Interceptor`, `ExtensionInterface`, `Extension`, `ExtensionInterfaceFactory`, `SearchResults`, `Mapper`, `\ProxyDeferred`, etc.) are automatically updated with their suffix preserved. Cursor on any generated class resolves recursively to the base FQCN for rename.
+- **Rename FQCN** from any XML file or PHP class declaration: renames the class reference across all `di.xml` (preferences, types, plugins, arguments, virtual types), `events.xml` (observer instances), layout XML (block classes, object arguments), `system.xml` (source/backend/frontend models), `webapi.xml` (service classes), and `crontab.xml` (job classes). All 14 Magento auto-generated class variants (`Factory`, `\Proxy`, `\Interceptor`, `ExtensionInterface`, `Extension`, `ExtensionInterfaceFactory`, `SearchResults`, `Mapper`, `\ProxyDeferred`, etc.) are automatically updated with their suffix preserved. Cursor on any generated class resolves recursively to the base FQCN for rename.
 - **Rename template identifier** from a layout XML `template` attribute: renames the `Module_Name::path/to/template.phtml` string across layout XML files that reference it (module and theme layouts), scoped by area
 - **Rename ACL resource ID** from `acl.xml`, `webapi.xml`, `menu.xml`, `system.xml`, or UI component XML: renames across all `acl.xml` definitions, `webapi.xml` resource refs, `menu.xml` resource attributes, `system.xml` section resources, UI component `<aclResource>` elements, and PHP `ADMIN_RESOURCE` constants / `isAllowed()` calls
 - **Rename config section, group, or field** from `system.xml`: the rename placeholder shows just the segment name (e.g., `redirect_dashboard`, not the full path). The `id` attribute in `system.xml` is updated, and PHP `scopeConfig->getValue()` / `isSetFlag()` calls are rewritten with the full new config path. Section and group renames cascade to all descendant PHP config path references. Field renames also update `<depends><field id="...">` references that depend on the renamed field.

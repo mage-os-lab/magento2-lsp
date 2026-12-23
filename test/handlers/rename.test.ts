@@ -121,6 +121,23 @@ describe('rename', () => {
       expect(result!.placeholder).toBe('Test\\Foo\\Observer\\FooSaveObserver');
     });
 
+    it('returns the base FQCN as placeholder for a generated class in crontab.xml', () => {
+      const crontabXml = '/virtual/etc/crontab.xml';
+      const proxyFqcn = 'Test\\Foo\\Model\\Foo\\Proxy';
+      project.indexes.crontab.addFile(crontabXml, [{
+        kind: 'job-instance', value: proxyFqcn, fqcn: proxyFqcn, methodName: 'execute',
+        jobName: 'proxy_job', groupId: 'default', file: crontabXml,
+        line: 0, column: 10, endColumn: 10 + proxyFqcn.length, module: 'Test_Foo',
+      }]);
+      try {
+        const result = handlePrepareRename(makePrepareParams(crontabXml, 0, 12), getProject);
+        expect(result).not.toBeNull();
+        expect(result!.placeholder).toBe('Test\\Foo\\Model\\Foo');
+      } finally {
+        project.indexes.crontab.removeFile(crontabXml);
+      }
+    });
+
     it('returns null for event name (not renameable)', () => {
       const eventsXml = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/etc/events.xml');
       // Line 2 (0-based): <event name="test_foo_save_after">
@@ -420,6 +437,21 @@ describe('rename', () => {
       const eventsEdits = editsForFile(result!, eventsXml);
       expect(eventsEdits.length).toBeGreaterThanOrEqual(1);
       expect(eventsEdits[0].newText).toBe('Test\\Foo\\Observer\\FooSaveObserverRenamed');
+    });
+
+    it('renames job FQCN from crontab.xml', async () => {
+      const crontabXml = path.join(FIXTURE_ROOT, 'vendor/test/module-foo/etc/crontab.xml');
+      // Line 3: <job name="test_foo_create" instance="Test\Foo\Model\FooService" method="createAndSave">
+      const result = await handleRename(
+        makeRenameParams(crontabXml, 3, 60, 'Test\\Foo\\Model\\FooServiceRenamed'),
+        getProject,
+      );
+      expect(result).not.toBeNull();
+
+      const crontabEdits = editsForFile(result!, crontabXml);
+      expect(crontabEdits).toHaveLength(1);
+      expect(crontabEdits[0].newText).toBe('Test\\Foo\\Model\\FooServiceRenamed');
+      expect(crontabEdits[0].range.start).toEqual({ line: 3, character: 46 });
     });
 
     it('renames block name across module and theme layout files including before/after/as/move', async () => {
