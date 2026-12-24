@@ -202,17 +202,18 @@ describe('rename', () => {
       expect(result).not.toBeNull();
       expect(result!.changes).toBeDefined();
 
-      // Should have edits in di.xml: preference-type, type-name, \Proxy arg, Factory arg
+      // Should have edits in di.xml: preference-type, type-name, \Proxy arg
       const diEdits = editsForFile(result!, diXml);
-      expect(diEdits.length).toBeGreaterThanOrEqual(4);
+      expect(diEdits.length).toBeGreaterThanOrEqual(3);
       // Base FQCN edits use the new name directly
       const baseEdits = diEdits.filter((e) => e.newText === 'Test\\Foo\\Model\\FooRenamed');
       expect(baseEdits.length).toBeGreaterThanOrEqual(2);
       // Generated class edits preserve their suffix
       const proxyEdits = diEdits.filter((e) => e.newText === 'Test\\Foo\\Model\\FooRenamed\\Proxy');
       expect(proxyEdits.length).toBe(1);
+      // FooFactory is a real class in the fixture, so it keeps its name
       const factoryEdits = diEdits.filter((e) => e.newText === 'Test\\Foo\\Model\\FooRenamedFactory');
-      expect(factoryEdits.length).toBe(1);
+      expect(factoryEdits.length).toBe(0);
     });
 
     it('renames FQCN from layout XML block-class across layout and di.xml', async () => {
@@ -394,7 +395,7 @@ describe('rename', () => {
       expect(prepResult).not.toBeNull();
       expect(prepResult!.placeholder).toBe('Test\\Foo\\Model\\Foo');
 
-      // Renaming the base FQCN should also update the \Proxy and Factory refs
+      // Renaming the base FQCN should also update the \Proxy ref, but not the real FooFactory
       const result = await handleRename(
         makeRenameParams(diXml, proxyRef!.line, proxyRef!.column, 'Test\\Foo\\Model\\Bar'),
         getProject,
@@ -404,7 +405,7 @@ describe('rename', () => {
       const proxyEdits = diEdits.filter((e) => e.newText === 'Test\\Foo\\Model\\Bar\\Proxy');
       expect(proxyEdits.length).toBe(1);
       const factoryEdits = diEdits.filter((e) => e.newText === 'Test\\Foo\\Model\\BarFactory');
-      expect(factoryEdits.length).toBe(1);
+      expect(factoryEdits.length).toBe(0);
     });
 
     it('renames observer FQCN from events.xml', async () => {
