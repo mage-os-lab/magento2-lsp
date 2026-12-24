@@ -367,18 +367,24 @@ function getXmlRenameContext(
 /**
  * Resolve a class reference to the class that should be renamed.
  *
- * For a generated class (Foo\Proxy, FooFactory) this is its source class. A real class can also
- * have a name that ends in a generated suffix (ProductRepository, FlyweightFactory), so stop at
- * the first name that has a file.
+ * For a generated class (Foo\Proxy, FooFactory) this is its source class. A real class or a
+ * virtual type can also have a name that ends in a generated suffix (ProductRepository,
+ * FlyweightFactory), so stop at the first name that is declared.
  */
 function resolveRenameTarget(fqcn: string, project: ProjectContext): string {
   let current = fqcn;
-  while (!resolveClassFile(current, project.psr4Map)) {
+  while (!isDeclaredClass(current, project)) {
     const generated = stripGeneratedSuffix(current);
     if (!generated) break;
     current = generated.baseFqcn;
   }
   return current;
+}
+
+/** Whether a name is a PHP class with a file or a virtual type, as opposed to a generated class. */
+function isDeclaredClass(fqcn: string, project: ProjectContext): boolean {
+  return resolveClassFile(fqcn, project.psr4Map) !== undefined
+    || project.indexes.di.getAllVirtualTypeDecls(fqcn).length > 0;
 }
 
 /**
@@ -572,6 +578,8 @@ function collectFqcnEdits(
 
   // Collect references to all generated class variants
   for (const variant of generatedVariants(fqcn)) {
+    // ProductRepository is a class of its own, not generated from Product
+    if (isDeclaredClass(variant.generatedFqcn, project)) continue;
     const newGeneratedFqcn = variant.buildNewFqcn(newFqcn);
     const generatedRefs = queryAllFqcnIndexes(variant.generatedFqcn, project);
     edits.push(...generatedRefs.map((ref) => ({ ...ref, newText: newGeneratedFqcn })));
