@@ -30,7 +30,7 @@ import { parseDbSchemaXml } from '../indexer/dbSchemaXmlParser';
 import { parseUiComponentAcl } from '../indexer/uiComponentAclParser';
 import { extractPhpClass, extractPhpMethods } from '../utils/phpNamespace';
 import { createPhpAclRegex } from '../utils/phpAclGrep';
-import { resolveSourceFqcn } from '../utils/generatedClassResolver';
+import { stripGeneratedSuffix } from '../utils/generatedClassResolver';
 import {
   deriveDiXmlContext,
   deriveEventsXmlContext,
@@ -636,8 +636,13 @@ function classOrVirtualTypeExists(
   if (diIndex.getAllVirtualTypeDecls(fqcn).length > 0) return true;
   // Magento auto-generates Proxy, Factory, Interceptor, Extension attribute, and
   // other wrapper classes at runtime. Accept them if the base class exists.
-  const baseFqcn = resolveSourceFqcn(fqcn);
-  if (baseFqcn && resolveClassFile(baseFqcn, psr4Map)) return true;
+  // Check after each stripped suffix: in FlyweightFactory\Proxy the base is
+  // FlyweightFactory, a real class although its name ends in a generated suffix.
+  let generated = stripGeneratedSuffix(fqcn);
+  while (generated) {
+    if (resolveClassFile(generated.baseFqcn, psr4Map)) return true;
+    generated = stripGeneratedSuffix(generated.baseFqcn);
+  }
   // If the top-level namespace (vendor segment) isn't known in the PSR-4 map at all,
   // we can't tell whether the class exists (e.g., Adyen\ not installed, Magento\Setup\
   // lives in setup/src/). Don't flag what we can't verify.

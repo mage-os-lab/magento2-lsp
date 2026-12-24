@@ -26,6 +26,7 @@ const EXISTING_CLASSES = new Set([
   'Vendor\\Module\\Plugin\\MyPlugin',
   'Vendor\\Module\\Observer\\GoodObserver',
   'Vendor\\Module\\Api\\ExistingInterface',
+  'Vendor\\Module\\Model\\HandWrittenFactory',
 ]);
 
 vi.mock('../../src/indexer/phpClassLocator', () => ({
@@ -507,6 +508,20 @@ ${body}
   <type name="Vendor\\Module\\Model\\Existing">
     <arguments>
       <argument name="dep" xsi:type="object">Vendor\\Module\\Api\\ExistingExtensionInterfaceFactory</argument>
+    </arguments>
+  </type>`);
+      const project = makeProject();
+
+      const diags = validateSemantics(DI_FILE, content, project, false);
+      expect(diags).toHaveLength(0);
+    });
+
+    it('does not flag \\Proxy of a hand-written Factory class', () => {
+      // HandWrittenFactory is a real file and there is no HandWritten class
+      const content = diXml(`
+  <type name="Vendor\\Module\\Model\\Existing">
+    <arguments>
+      <argument name="dep" xsi:type="object">Vendor\\Module\\Model\\HandWrittenFactory\\Proxy</argument>
     </arguments>
   </type>`);
       const project = makeProject();
