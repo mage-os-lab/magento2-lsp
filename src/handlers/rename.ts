@@ -38,12 +38,13 @@ import {
 } from 'vscode-languageserver';
 import { URI } from 'vscode-uri';
 import { ProjectContext } from '../project/projectManager';
+import { resolveClassFile } from '../indexer/phpClassLocator';
 import { extractPhpClass } from '../utils/phpNamespace';
 import { isObserverReference } from '../index/eventsIndex';
 import { realpath } from '../utils/realpath';
 import { createScopeConfigRegex, grepConfigPathInPhp, grepConfigPathsInPhp } from '../utils/configPathGrep';
 import { createPhpAclRegex, grepAclResourceInPhp } from '../utils/phpAclGrep';
-import { resolveSourceFqcn, generatedVariants } from '../utils/generatedClassResolver';
+import { stripGeneratedSuffix, generatedVariants } from '../utils/generatedClassResolver';
 import { isAreaCompatible } from '../utils/areaScope';
 import * as fs from 'fs';
 
@@ -200,7 +201,7 @@ function getXmlRenameContext(
     if (layoutRef.kind === 'block-class' || layoutRef.kind === 'argument-object') {
       return {
         kind: 'fqcn',
-        currentValue: resolveSourceFqcn(layoutRef.value) ?? layoutRef.value,
+        currentValue: resolveRenameTarget(layoutRef.value, project),
         range: refToRange(layoutRef),
       };
     }
@@ -254,7 +255,7 @@ function getXmlRenameContext(
     if (sysRef.fqcn) {
       return {
         kind: 'fqcn',
-        currentValue: resolveSourceFqcn(sysRef.fqcn) ?? sysRef.fqcn,
+        currentValue: resolveRenameTarget(sysRef.fqcn, project),
         range: refToRange(sysRef),
       };
     }
@@ -340,7 +341,7 @@ function getXmlRenameContext(
     if (isObserverReference(eventsRef)) {
       return {
         kind: 'fqcn',
-        currentValue: resolveSourceFqcn(eventsRef.fqcn) ?? eventsRef.fqcn,
+        currentValue: resolveRenameTarget(eventsRef.fqcn, project),
         range: refToRange(eventsRef),
       };
     }
@@ -355,12 +356,29 @@ function getXmlRenameContext(
     // are updated automatically with their suffixes preserved.
     return {
       kind: 'fqcn',
-      currentValue: resolveSourceFqcn(diRef.fqcn) ?? diRef.fqcn,
+      currentValue: resolveRenameTarget(diRef.fqcn, project),
       range: refToRange(diRef),
     };
   }
 
   return null;
+}
+
+/**
+ * Resolve a class reference to the class that should be renamed.
+ *
+ * For a generated class (Foo\Proxy, FooFactory) this is its source class. A real class can also
+ * have a name that ends in a generated suffix (ProductRepository, FlyweightFactory), so stop at
+ * the first name that has a file.
+ */
+function resolveRenameTarget(fqcn: string, project: ProjectContext): string {
+  let current = fqcn;
+  while (!resolveClassFile(current, project.psr4Map)) {
+    const generated = stripGeneratedSuffix(current);
+    if (!generated) break;
+    current = generated.baseFqcn;
+  }
+  return current;
 }
 
 /**
